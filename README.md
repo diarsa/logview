@@ -47,6 +47,12 @@ Open `/logview` in your browser. By default, only the `local` environment can ac
 // app/Providers/AppServiceProvider.php -> boot()
 Gate::define('viewLogview', fn ($user) => in_array($user->email, ['admin@example.com']));
 ```
+or
+```php
+Gate::define('viewLogview', function (?User $user = null) {
+    return $user && $user->hasRole('superadmin');
+});
+```
 
 ## JSON Endpoints
 

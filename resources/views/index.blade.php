@@ -36,7 +36,7 @@
            :class="{ '!flex fixed inset-y-0 left-0 z-40 shadow-xl': sidebarOpen }">
         <div class="flex items-center justify-between px-4 h-14 border-b border-slate-200 dark:border-slate-800">
             <div class="flex items-center gap-2 font-semibold">
-                <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-500"></span> LogView
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-500"></span> LogView - {{ $config['app_name'] ?? 'Laravel' }}
             </div>
             <button class="md:hidden text-slate-500" @click="sidebarOpen = false">✕</button>
         </div>
