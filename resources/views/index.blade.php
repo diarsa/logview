@@ -16,9 +16,9 @@
             }
         })();
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="{{ route('logview.asset', 'tailwindcss-3.4.17.js') }}"></script>
     <script>tailwind.config = { darkMode: 'class' };</script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <script defer src="{{ route('logview.asset', 'alpinejs-3.14.8.min.js') }}"></script>
     <style>
         [x-cloak] { display: none !important; }
         .lv-scroll::-webkit-scrollbar { width: 8px; height: 8px; }

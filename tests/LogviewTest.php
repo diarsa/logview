@@ -88,6 +88,18 @@ LOG . "\n";
         $this->assertFileDoesNotExist($this->logDir . '/sub/daily-2025-01-01.log');
     }
 
+    public function test_bundled_assets_are_served_without_cdn(): void
+    {
+        $html = $this->get('/logview')->assertOk()->getContent();
+        $this->assertStringNotContainsString('cdn.', $html);
+        $this->assertStringContainsString('/logview/assets/tailwindcss-3.4.17.js', $html);
+
+        $this->get('/logview/assets/tailwindcss-3.4.17.js')->assertOk()->assertHeader('Content-Type', 'application/javascript; charset=UTF-8');
+        $this->get('/logview/assets/alpinejs-3.14.8.min.js')->assertOk();
+        $this->get('/logview/assets/..%2F..%2Fcomposer.json')->assertNotFound();
+        $this->get('/logview/assets/evil.js')->assertNotFound();
+    }
+
     public function test_index_page_renders(): void
     {
         $this->get('/logview')->assertOk()->assertSee('logview()', false);

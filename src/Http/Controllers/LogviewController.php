@@ -28,6 +28,28 @@ final class LogviewController extends Controller
     ) {
     }
 
+    /**
+     * Serves the bundled front-end libraries (resources/dist) so the UI works
+     * offline / on intranets without any CDN. Whitelisted names only.
+     */
+    public function asset(string $asset): BinaryFileResponse
+    {
+        $allowed = [
+            'tailwindcss-3.4.17.js',
+            'alpinejs-3.14.8.min.js',
+        ];
+        abort_unless(in_array($asset, $allowed, true), 404);
+
+        $response = response()->file(__DIR__ . '/../../../resources/dist/' . $asset, [
+            'Content-Type' => 'application/javascript; charset=UTF-8',
+        ]);
+        $response->setPublic();
+        $response->setMaxAge(31536000);
+        $response->headers->addCacheControlDirective('immutable');
+
+        return $response;
+    }
+
     public function index(): View
     {
         return view('logview::index', [

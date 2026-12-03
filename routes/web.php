@@ -13,6 +13,7 @@ Route::group([
     'as' => 'logview.',
 ], static function (): void {
     Route::get('/', [LogviewController::class, 'index'])->name('index');
+    Route::get('/assets/{asset}', [LogviewController::class, 'asset'])->name('asset');
 
     Route::get('/api/files', [LogviewController::class, 'files'])->name('files');
     Route::get('/api/entries', [LogviewController::class, 'entries'])->name('entries');
