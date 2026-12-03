@@ -101,6 +101,12 @@
                     <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                 </span>
 
+                <button @click="toggleFilters()" class="btn md:hidden relative" title="Show / hide filters">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
+                    <span class="ml-1" x-text="showFilters ? 'Hide' : 'Filters'"></span>
+                    <span x-show="activeFilterCount" class="absolute -top-1.5 -right-1.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center"
+                          x-text="activeFilterCount"></span>
+                </button>
                 <button @click="reload()" class="btn" title="Refresh">↻</button>
                 <button @click="toggleWrap()" class="btn" x-text="wrap ? 'Wrap: on' : 'Wrap: off'"></button>
                 <button @click="toggleTheme()" class="btn" x-text="dark ? '☀︎' : '☾'" title="Toggle theme"></button>
@@ -114,15 +120,16 @@
                 </template>
             </div>
 
-            {{-- Filters --}}
+            {{-- Filters: always visible on desktop, collapsible on mobile --}}
+            <div :class="showFilters ? 'block' : 'hidden md:block'">
             <div class="flex flex-wrap items-center gap-2 px-4 pb-3">
                 <input x-model="q" @input.debounce.400ms="reload()" type="search" placeholder="Search (server-side stream)…"
                        class="flex-1 min-w-[12rem] rounded-md border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <label class="text-xs text-slate-500">From
-                    <input x-model="from" @change="reload()" type="datetime-local" class="ml-1 rounded-md border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1 text-sm">
+                <label class="flex items-center justify-between w-full sm:w-auto text-xs text-slate-500">From
+                    <input x-model="from" @change="reload()" type="datetime-local" class="ml-1 flex-1 sm:flex-none rounded-md border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1 text-sm">
                 </label>
-                <label class="text-xs text-slate-500">To
-                    <input x-model="to" @change="reload()" type="datetime-local" class="ml-1 rounded-md border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1 text-sm">
+                <label class="flex items-center justify-between w-full sm:w-auto text-xs text-slate-500">To
+                    <input x-model="to" @change="reload()" type="datetime-local" class="ml-1 flex-1 sm:flex-none rounded-md border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1 text-sm">
                 </label>
                 <button x-show="q || from || to || levels.length" @click="resetFilters()" class="text-xs text-indigo-600 hover:underline">Reset</button>
             </div>
@@ -137,6 +144,7 @@
                 </template>
                 <span x-show="stats.size && !stats.complete" class="text-xs text-slate-500"
                       x-text="'counting… ' + Math.round(100 * stats.scanned / Math.max(1, stats.size)) + '%'"></span>
+            </div>
             </div>
         </header>
 
@@ -162,8 +170,8 @@
                         </td>
                         <td class="px-2 py-2 align-top whitespace-nowrap text-slate-500 lv-mono text-xs hidden sm:table-cell" x-text="e.date ?? '—'"></td>
                         <td class="px-2 py-2 align-top text-slate-500 text-xs hidden lg:table-cell" x-text="e.environment ?? ''"></td>
-                        <td class="px-2 py-2 align-top min-w-0">
-                            <div class="lv-mono text-[13px]" :class="wrap ? 'whitespace-pre-wrap break-all line-clamp-3' : 'truncate max-w-[1px] w-full'"
+                        <td class="px-2 py-2 align-top w-full max-w-0">
+                            <div class="lv-mono text-[13px]" :class="wrap ? 'whitespace-pre-wrap break-all line-clamp-3' : 'truncate'"
                                  x-text="e.message || (e.exception && e.exception.message) || '(empty)'"></div>
                             <div class="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-500">
                                 <span x-show="e.exception?.class" class="text-rose-500 lv-mono" x-text="e.exception?.class"></span>
@@ -219,35 +227,44 @@
                     {{-- Message --}}
                     <section>
                         <h3 class="section-title">Message</h3>
-                        <pre class="code" :class="wrapCls" x-text="selected.message || '(empty)'"></pre>
+                        <div class="relative group">
+                            <button type="button" class="copy-btn" @click.stop="copy(selected.message, 'msg')" :title="copied === 'msg' ? 'Copied' : 'Copy message'"><svg x-show="copied !== 'msg'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'msg'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+                            <pre class="code pr-10" :class="wrapCls" x-text="selected.message || '(empty)'"></pre>
+                        </div>
                     </section>
 
                     <section x-show="selected.exception">
                         <h3 class="section-title">Exception</h3>
-                        <pre class="code text-rose-700 dark:text-rose-300" :class="wrapCls" x-text="selected.exception?.message"></pre>
+                        <div class="relative group">
+                            <button type="button" class="copy-btn" @click.stop="copy(exceptionText(selected), 'exc')" :title="copied === 'exc' ? 'Copied' : 'Copy exception'"><svg x-show="copied !== 'exc'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'exc'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+                            <pre class="code pr-10 text-rose-700 dark:text-rose-300" :class="wrapCls" x-text="selected.exception?.message"></pre>
+                        </div>
                         <div x-show="selected.exception?.file" class="mt-1 text-xs lv-mono text-slate-500 break-all"
                              x-text="'at ' + selected.exception?.file + ':' + selected.exception?.line"></div>
                     </section>
 
                     <section x-show="selected.message_json">
-                        <div class="flex items-center justify-between">
-                            <h3 class="section-title">JSON in message</h3>
-                            <button class="text-xs text-indigo-600" @click="copy(pretty(selected.message_json), 'mjson')" x-text="copied === 'mjson' ? 'Copied ✓' : 'Copy'"></button>
+                        <h3 class="section-title">JSON in message</h3>
+                        <div class="relative group">
+                            <button type="button" class="copy-btn" @click.stop="copy(pretty(selected.message_json), 'mjson')" :title="copied === 'mjson' ? 'Copied' : 'Copy JSON'"><svg x-show="copied !== 'mjson'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'mjson'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+                            <pre class="code pr-10" :class="wrapCls" x-text="pretty(selected.message_json)"></pre>
                         </div>
-                        <pre class="code" :class="wrapCls" x-text="pretty(selected.message_json)"></pre>
                     </section>
 
                     <section x-show="selected.context && Object.keys(selected.context).length">
-                        <div class="flex items-center justify-between">
-                            <h3 class="section-title">Context</h3>
-                            <button class="text-xs text-indigo-600" @click="copy(pretty(selected.context), 'ctx')" x-text="copied === 'ctx' ? 'Copied ✓' : 'Copy'"></button>
+                        <h3 class="section-title">Context</h3>
+                        <div class="relative group">
+                            <button type="button" class="copy-btn" @click.stop="copy(pretty(selected.context), 'ctx')" :title="copied === 'ctx' ? 'Copied' : 'Copy context'"><svg x-show="copied !== 'ctx'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'ctx'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+                            <pre class="code pr-10" :class="wrapCls" x-text="pretty(selected.context)"></pre>
                         </div>
-                        <pre class="code" :class="wrapCls" x-text="pretty(selected.context)"></pre>
                     </section>
 
                     <section x-show="selected.extra">
                         <h3 class="section-title">Additional output</h3>
-                        <pre class="code" :class="wrapCls" x-text="prettyMaybe(selected.extra)"></pre>
+                        <div class="relative group">
+                            <button type="button" class="copy-btn" @click.stop="copy(prettyMaybe(selected.extra), 'extra')" :title="copied === 'extra' ? 'Copied' : 'Copy output'"><svg x-show="copied !== 'extra'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'extra'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+                            <pre class="code pr-10" :class="wrapCls" x-text="prettyMaybe(selected.extra)"></pre>
+                        </div>
                     </section>
 
                     {{-- Stack trace --}}
@@ -259,7 +276,7 @@
                             </button>
                             <div class="flex gap-3 text-xs">
                                 <button class="text-indigo-600" @click="showVendor = !showVendor" x-text="showVendor ? 'Collapse vendor' : 'Expand vendor'"></button>
-                                <button class="text-indigo-600" @click="copy(traceText(selected), 'trace')" x-text="copied === 'trace' ? 'Copied ✓' : 'Copy trace'"></button>
+                                <button type="button" class="copy-btn copy-btn-inline" @click.stop="copy(traceText(selected), 'trace')" :title="copied === 'trace' ? 'Copied' : 'Copy stack trace'"><svg x-show="copied !== 'trace'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'trace'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
                             </div>
                         </div>
                         <div x-show="openTrace" class="mt-2 rounded-md border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -297,7 +314,10 @@
                         <button @click="showRaw = !showRaw" class="section-title flex items-center gap-1">
                             <span x-text="showRaw ? '▾' : '▸'"></span> Raw entry
                         </button>
-                        <pre x-show="showRaw" class="code mt-2" :class="wrapCls" x-text="selected.raw"></pre>
+                        <div x-show="showRaw" class="relative group mt-2">
+                            <button type="button" class="copy-btn" @click.stop="copy(selected.raw, 'rawblock')" :title="copied === 'rawblock' ? 'Copied' : 'Copy raw entry'"><svg x-show="copied !== 'rawblock'" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg x-show="copied === 'rawblock'" class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+                            <pre class="code pr-10" :class="wrapCls" x-text="selected.raw"></pre>
+                        </div>
                     </section>
                 </div>
             </div>
@@ -310,6 +330,8 @@
 
 <style type="text/tailwindcss">
     .btn { @apply inline-flex items-center rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition; }
+    .copy-btn { @apply absolute top-2 right-2 z-10 inline-flex items-center justify-center rounded-md p-1.5 text-slate-400 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 opacity-60 group-hover:opacity-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition; }
+    .copy-btn.copy-btn-inline { position: static; padding: 0.25rem; opacity: 1; }
     .section-title { @apply text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5; }
     .code { @apply font-mono text-[12.5px] leading-relaxed rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 overflow-x-auto; }
 </style>
@@ -336,6 +358,7 @@ function logview() {
         files: [], loadingFiles: false, fileFilter: '', file: null,
         fileSort: localStorage.getItem('lv-file-sort') || 'modified',
         fileSortDir: localStorage.getItem('lv-file-sort-dir') || 'desc', sidebarOpen: false,
+        showFilters: localStorage.getItem('lv-filters') === '1',
         entries: [], nextCursor: null, hasMore: false, partial: false, loading: false, error: null,
         q: '', from: '', to: '', levels: [],
         stats: { counts: {}, complete: true },
@@ -365,6 +388,8 @@ function logview() {
             localStorage.setItem('lv-file-sort', this.fileSort);
             localStorage.setItem('lv-file-sort-dir', this.fileSortDir);
         },
+        get activeFilterCount() { return (this.q ? 1 : 0) + (this.from ? 1 : 0) + (this.to ? 1 : 0) + this.levels.length; },
+        toggleFilters() { this.showFilters = !this.showFilters; localStorage.setItem('lv-filters', this.showFilters ? '1' : '0'); },
         get currentFile() { return this.files.find(f => f.id === this.file) || null; },
         get wrapCls() { return this.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-pre overflow-x-auto'; },
 
@@ -522,6 +547,10 @@ function logview() {
                 if (last && last.type === 'vendor') last.frames.push(f); else groups.push({ type: 'vendor', frames: [f] });
             }
             return groups;
+        },
+        exceptionText(e) {
+            const x = e.exception || {};
+            return [x.class ? x.class + (x.code && x.code !== '0' ? ' (code ' + x.code + ')' : '') : null, x.message, x.file ? 'at ' + x.file + ':' + x.line : null].filter(Boolean).join('\n');
         },
         traceText(e) { return e.stack_trace.map(f => '#' + f.index + ' ' + (f.file ? f.file + '(' + f.line + '): ' : '') + f.call).join('\n'); },
 

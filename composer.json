@@ -4,8 +4,13 @@
     "type": "library",
     "license": "MIT",
     "keywords": ["laravel", "log", "log-viewer", "logview", "logs", "monolog", "debug"],
+    "homepage": "https://github.com/diarsa/logview",
     "authors": [
-        { "name": "Diarsa" }
+        {
+            "name": "Bayu Diarsa",
+            "email": "diarsadev@gmail.com",
+            "role": "Developer"
+        }
     ],
     "require": {
         "php": "^8.2",
